@@ -1,0 +1,9 @@
+[project]
+name = "earthshake"
+version = "0.1.0"
+description = "Proof of concept: detecting quarry blasts with one free seismometer"
+requires-python = ">=3.13,<3.14"
+dependencies = ["obspy==1.5.2", "numpy", "scipy", "pandas", "matplotlib"]
+
+[dependency-groups]
+dev = ["pytest"]
