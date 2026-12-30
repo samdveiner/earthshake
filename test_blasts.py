@@ -86,3 +86,9 @@ def test_energy_pattern_direction_and_gap():
     assert b.energy_score(x[:, ::-1], ok).max() < s.max() / 2
     ok[7050] = False
     assert b.energy_score(x, ok)[6990:7010].max() == 0
+
+
+def test_lone_spike_is_not_a_blast():
+    x = np.random.default_rng(1).normal(size=(3, 20000))
+    x[:, 7000:7010] *= 300
+    assert b.energy_score(x, np.ones(20000, bool)).max() < 2

@@ -18,6 +18,12 @@ Settings written and committed before running it on any data. For a candidate P 
 - null: the same detector on time-reversed data
 - threshold: lowest score with at most one reversed detection per 30 days in Feb-Mar
 
+**Bug fixed before any Apr-Jul scan.** The first version let the P window catch only the front
+edge of a lone spike and call it P (a synthetic spike scored 68). A unit test failed on this, but
+calibration had already run by mistake, giving a threshold of 17.77 and 9 real detections in
+Feb-Mar. That threshold was discarded. The score now uses the weaker half of the P window
+(0-0.6 s and 0.6-1.2 s), and the threshold was set again on Feb-Mar.
+
 **Disclosures**
 - Before designing this I had seen attempt 1's Apr-Jul times and ten waveforms. Those showed
   that daytime events share an energy pattern but not exact wiggles. So Apr-Jul is no longer

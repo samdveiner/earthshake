@@ -141,10 +141,12 @@ def energy_score(x, ok):
         return np.sqrt(np.maximum(cum[t + b] - cum[t + a], 0) / (b - a))
 
     noise, p, main, tail = amp(-20.3, -0.3), amp(0, 1.2), amp(1.3, 3.8), amp(6, 10)
+    # P must fill both halves of its window, or the front edge of a lone spike passes as P
+    sustained = np.minimum(amp(0, 0.6), amp(0.6, 1.2))
     usable = (bad[t + 10 * FS] - bad[t - round(20.3 * FS)] == 0) & (noise > 0)
     hit = usable & (main >= 1.5 * p) & (main >= 3 * tail)
     out = np.zeros(n)
-    out[t[hit]] = p[hit] / noise[hit]
+    out[t[hit]] = sustained[hit] / noise[hit]
     return out
 
 
