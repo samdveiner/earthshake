@@ -102,3 +102,26 @@ def test_agreement_matches_real_and_mirrored_events():
     en = pd.DataFrame({"template": ["real", "reversed", "reversed"], "cc": 20.0,
                        "time_utc": [sec(1), sec(500), sec(1000 + b.POST - b.PRE)]})
     assert list(b.both_agree(tm, en).template) == ["real", "reversed"]
+
+
+def test_permutation_p_value():
+    from output_test import perm_p
+    r, p = perm_p([1, 2, 3, 4, 5, 6, 7], [1, 2, 3, 4, 5, 6, 7])
+    assert np.isclose(r, 1) and np.isclose(p, 2 / 5040)      # only the order and its mirror
+    rng = np.random.default_rng(3)
+    ps = [perm_p(rng.normal(size=6), rng.normal(size=6))[1] for _ in range(300)]
+    assert 0.02 < np.mean(np.array(ps) < 0.05) < 0.09        # unrelated data: about 5% "hits"
+
+
+def test_quarter_table_uses_local_quarter_and_uptime():
+    from output_test import quarter_table
+    qs = [str(p) for p in pd.period_range("2024Q1", "2025Q1", freq="Q")]
+    comp = pd.DataFrame({"quarter": qs, "shipments_mt": 11.0, "shipments_prior_year_mt": 10.0,
+                         "norcross_hours": 100})
+    hours = pd.DataFrame({"time_utc": pd.date_range("2024-01-01T05:00Z", "2025-04-01T03:00Z", freq="h")})
+    hours["usable"] = np.where(hours.time_utc < "2024-04-01T04:00Z", 0.5, 1.0)
+    det = pd.DataFrame({"time_utc": pd.to_datetime(["2024-02-01T16:00Z", "2024-04-01T02:00Z"])})
+    t = quarter_table(det, hours, comp)
+    assert t.blasts["2024Q1"] == 2                           # 02:00 UTC is still 31 March locally
+    assert np.isclose(t.blasts_90d["2024Q1"], 2 / (91 / 2) * 90, rtol=0.01)
+    assert np.isclose(t.shipments_yoy["2025Q1"], 10)

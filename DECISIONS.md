@@ -74,3 +74,7 @@ of the station in 2025.
 - No lags, windows or alternative counts will be tried afterwards.
 - Known in advance: with 7 pairs only |r| above about 0.75 reaches even p < 0.05, and Norcross is
   one of 100-plus active Vulcan stone sites. A null here is weak evidence of no link, not proof.
+- Source change: SEC's site refuses automated downloads without a contact email, so shipments come
+  from Vulcan's own copies of the same releases and search results quoting them. Q4 2024 and Q4 2025
+  were read directly from Vulcan's PDFs; the four quarters of each year add up to its annual total.
+- Hours are the sum of pit, plant and office hours, set before blast counts for 2024 and 2026 existed.
