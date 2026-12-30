@@ -4,6 +4,8 @@
     python blasts.py calibrate   # set the threshold on Feb-Mar only, write frozen.json
     python blasts.py scan        # apply the frozen threshold to Apr-Jul
     python blasts.py report      # join local time, score the criteria, draw charts
+    python blasts.py download2025 ; python blasts.py test2025
+                                 # held-out year: events BOTH frozen detectors flag
 
 The detector functions (prepare_day ... pick_peaks) never see local time.
 Local time enters only in the evaluation section.
@@ -33,6 +35,8 @@ MERGE_S = 30                  # detections closer than this are one event
 FLOOR = {"template": 0.15, "energy": 2.0}   # lowest score worth storing
 CALIB = (dt.date(2026, 2, 1), dt.date(2026, 3, 31))
 EVAL = (dt.date(2026, 4, 1), dt.date(2026, 7, 31))
+HELDOUT = (dt.date(2025, 1, 1), dt.date(2025, 12, 31))
+AGREE_S = 10                  # both detectors within this many seconds = same event
 MAX_FALSE_PER_30D = 1.0
 TZ = "America/New_York"
 
@@ -162,26 +166,26 @@ def pick_peaks(cc, floor, gap=MERGE_S * FS):
 
 
 def scan_day(args):
-    day, tmpl = args
+    day, tmpl, method = args
     x, ok = load_day(day)
     rows = []
     for kind in ("real", "reversed"):
         flip = kind == "reversed"
-        if METHOD == "template":
+        if method == "template":
             cc, lead = correlate(x, ok, tmpl[:, ::-1] if flip else tmpl), PRE
         else:
             cc, lead = energy_score(x[:, ::-1], ok[::-1]) if flip else energy_score(x, ok), 0
-        for i in pick_peaks(cc, FLOOR[METHOD]):
-            at = x.shape[1] - 1 - i if flip and METHOD == "energy" else i
+        for i in pick_peaks(cc, FLOOR[method]):
+            at = x.shape[1] - 1 - i if flip and method == "energy" else i
             when = pd.Timestamp(day, tz="UTC") + pd.Timedelta(seconds=at / FS + lead)
             rows.append((kind, when, cc[i]))
     return rows
 
 
-def scan(days):
+def scan(days, method=METHOD):
     tmpl = cut_template()
     with ProcessPoolExecutor(6) as ex:
-        rows = [r for d in ex.map(scan_day, [(d, tmpl) for d in days]) for r in d]
+        rows = [r for d in ex.map(scan_day, [(d, tmpl, method) for d in days]) for r in d]
     df = pd.DataFrame(rows, columns=["template", "time_utc", "cc"]).sort_values("time_utc")
     # merge across midnight too
     out = []
@@ -190,6 +194,25 @@ def scan(days):
         drop = [g.index[k - 1] if g.cc.iloc[k] > g.cc.iloc[k - 1] else g.index[k]
                 for k in np.flatnonzero(near)]
         out.append(g.drop(index=drop))
+    return pd.concat(out).sort_values("time_utc").reset_index(drop=True)
+
+
+def both_agree(template_det, energy_det):
+    """Events flagged by both detectors, separately for real and reversed.
+    A reversed template hit is timed from its start; its mirrored P comes POST - PRE later,
+    which is where the reversed energy detector puts it, so align them before matching."""
+    out = []
+    for kind in ("real", "reversed"):
+        a = template_det[template_det.template == kind].copy()
+        e = energy_det[energy_det.template == kind].copy()
+        for d in (a, e):
+            d["time_utc"] = d.time_utc.astype("datetime64[us, UTC]")
+        if kind == "reversed":
+            a["time_utc"] += pd.Timedelta(seconds=POST - PRE)
+        m = pd.merge_asof(a.sort_values("time_utc"),
+                          e.sort_values("time_utc")[["time_utc", "cc"]].rename(columns={"cc": "energy"}),
+                          on="time_utc", direction="nearest", tolerance=pd.Timedelta(seconds=AGREE_S))
+        out.append(m.dropna(subset=["energy"]))
     return pd.concat(out).sort_values("time_utc").reset_index(drop=True)
 
 
@@ -266,7 +289,7 @@ def style(ax):
     ax.tick_params(length=0, colors=MUTED, labelsize=9)
 
 
-def main_chart(det):
+def main_chart(det, out=RESULTS, period="Apr-Jul 2026"):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -286,15 +309,15 @@ def main_chart(det):
         ax.set_xlabel(xlabel, color=MUTED, fontsize=9)
         ax.margins(y=0.22)
         ax.yaxis.get_major_locator().set_params(integer=True)
-    axes[0].set_ylabel("Detections, Apr-Jul 2026", color=MUTED, fontsize=9)
+    axes[0].set_ylabel(f"Detections, {period}", color=MUTED, fontsize=9)
     axes[0].legend(frameon=False, fontsize=9, labelcolor=INK, loc="upper left")
     fig.suptitle("When the blast detector fires, station N4.Y52A near Norcross Quarry",
                  x=0.01, ha="left", color=INK, fontsize=13, fontweight="bold")
     fig.tight_layout()
-    fig.savefig(RESULTS / "detections_by_time.png", dpi=160)
+    fig.savefig(out / "detections_by_time.png", dpi=160)
 
 
-def random_ten(det):
+def random_ten(det, out=RESULTS):
     import matplotlib.pyplot as plt
     real = det[det.template == "real"]
     pick = real.sample(min(10, len(real)), random_state=2026).sort_values("time_utc")
@@ -321,13 +344,13 @@ def random_ten(det):
     fig.suptitle("Ten randomly drawn detections (blue) above the seed blast (gray), vertical component",
                  x=0.01, ha="left", color=INK, fontsize=12, fontweight="bold")
     fig.tight_layout()
-    fig.savefig(RESULTS / "random_ten.png", dpi=140)
+    fig.savefig(out / "random_ten.png", dpi=140)
 
 
 # ---------------------------------------------------------------- commands
-def cmd_download():
+def cmd_download(days=None):
     DAYS.mkdir(parents=True, exist_ok=True)
-    days = daterange(CALIB[0], EVAL[1])
+    days = days or daterange(CALIB[0], EVAL[1])
     with ProcessPoolExecutor(8) as ex:
         for k, f in enumerate(as_completed([ex.submit(fetch_day, d) for d in days]), 1):
             print(f"{k}/{len(days)}", *f.result(), flush=True)
@@ -367,6 +390,29 @@ def cmd_report():
     random_ten(det)
 
 
+def scan_both(days):
+    parts = []
+    for method, path in (("template", ROOT / "frozen_template.json"), ("energy", FROZEN)):
+        det = scan(days, method)
+        parts.append(det[det.cc >= json.loads(path.read_text())["threshold"]])
+        print(method, "alone:", parts[-1].groupby("template").size().to_dict())
+    return both_agree(*parts)
+
+
+def cmd_test2025():
+    out = RESULTS / "heldout_2025"
+    out.mkdir(parents=True, exist_ok=True)
+    days = existing(HELDOUT)
+    det = scan_both(days)
+    det.to_csv(out / "detections.csv", index=False, float_format="%.4f")
+    s = score(det, usable_hours(days))
+    (out / "score.json").write_text(json.dumps(s, indent=2) + "\n")
+    print(json.dumps(s, indent=2))
+    main_chart(det, out, "2025")
+    random_ten(det, out)
+
+
 if __name__ == "__main__":
     {"download": cmd_download, "calibrate": cmd_calibrate,
-     "scan": cmd_scan, "report": cmd_report}[sys.argv[1]]()
+     "scan": cmd_scan, "report": cmd_report, "test2025": cmd_test2025,
+     "download2025": lambda: cmd_download(daterange(*HELDOUT))}[sys.argv[1]]()

@@ -40,3 +40,12 @@ these months.
 Both detectors agree within 10 s on six Apr-Jul events, all on weekdays from 10:59 to 12:41 local.
 This is a third variant and was seen after scoring, so it does not count as a pass. A fair test
 applies the same two frozen thresholds, unchanged, to months not yet examined.
+
+## Held-out test on 2025. Rule written before any 2025 data was downloaded
+- An event counts only if both detectors flag it within 10 s. Both thresholds stay as frozen
+  (template 0.383, energy 9.256). Nothing is recalibrated.
+- Period: all of 2025, every hour, same station, same band.
+- Same three pass marks: 10 events, 5x day versus off-hours rate, 3x the reversed null in
+  weekday daytime. A zero count is treated as one in ratios.
+- The reversed null uses the same agreement rule.
+- Run once. If any mark fails, the project ends as a negative result.

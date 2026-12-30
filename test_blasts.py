@@ -92,3 +92,13 @@ def test_lone_spike_is_not_a_blast():
     x = np.random.default_rng(1).normal(size=(3, 20000))
     x[:, 7000:7010] *= 300
     assert b.energy_score(x, np.ones(20000, bool)).max() < 2
+
+
+def test_agreement_matches_real_and_mirrored_events():
+    t0 = pd.Timestamp("2025-03-04T16:00:00Z")
+    sec = lambda s: t0 + pd.Timedelta(seconds=s)
+    tm = pd.DataFrame({"template": ["real", "real", "reversed"], "cc": 0.5,
+                       "time_utc": [sec(0), sec(500), sec(1000)]})
+    en = pd.DataFrame({"template": ["real", "reversed", "reversed"], "cc": 20.0,
+                       "time_utc": [sec(1), sec(500), sec(1000 + b.POST - b.PRE)]})
+    assert list(b.both_agree(tm, en).template) == ["real", "reversed"]
