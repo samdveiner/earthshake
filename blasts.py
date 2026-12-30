@@ -21,6 +21,7 @@ from scipy.signal import butter, oaconvolve, sosfiltfilt
 
 ROOT = Path(__file__).parent
 DAYS, RESULTS, FROZEN = ROOT / "data/days", ROOT / "results", ROOT / "frozen.json"
+METHOD = "energy"             # "template" was attempt 1 and failed; see DECISIONS.md
 
 NET, STA, LOC, CHANS = "N4", "Y52A", "00", ("HHZ", "HH1", "HH2")
 URL = "https://earthscope-geophysical-data.s3.us-east-2.amazonaws.com/miniseed/{n}/{y}/{j:03d}/{s}.{n}.{y}.{j:03d}"
@@ -29,7 +30,7 @@ BAND = (2.0, 8.0)             # Hz, one band only
 SEED_P = pd.Timestamp("2026-07-29T15:01:07.88Z")   # USGS P pick at Y52A for se60625866
 PRE, POST = 0.5, 8.0          # template window around P, seconds
 MERGE_S = 30                  # detections closer than this are one event
-FLOOR = 0.15                  # lowest correlation worth storing
+FLOOR = {"template": 0.15, "energy": 2.0}   # lowest score worth storing
 CALIB = (dt.date(2026, 2, 1), dt.date(2026, 3, 31))
 EVAL = (dt.date(2026, 4, 1), dt.date(2026, 7, 31))
 MAX_FALSE_PER_30D = 1.0
@@ -127,7 +128,27 @@ def correlate(x, ok, tmpl):
     return np.where(bad[n:] - bad[:-n] == 0, total / len(x), 0)
 
 
-def pick_peaks(cc, floor=FLOOR, gap=MERGE_S * FS):
+def energy_score(x, ok):
+    """P-to-noise amplitude ratio where a blast-like energy pattern follows, else 0.
+    Index = candidate P time. Windows are explained in DECISIONS.md."""
+    n = x.shape[1]
+    cum = np.concatenate([[0], np.cumsum((x ** 2).sum(axis=0))])
+    bad = np.concatenate([[0], np.cumsum(~ok)])
+    t = np.arange(round(20.3 * FS), n - 10 * FS)
+
+    def amp(a, b):
+        a, b = round(a * FS), round(b * FS)
+        return np.sqrt(np.maximum(cum[t + b] - cum[t + a], 0) / (b - a))
+
+    noise, p, main, tail = amp(-20.3, -0.3), amp(0, 1.2), amp(1.3, 3.8), amp(6, 10)
+    usable = (bad[t + 10 * FS] - bad[t - round(20.3 * FS)] == 0) & (noise > 0)
+    hit = usable & (main >= 1.5 * p) & (main >= 3 * tail)
+    out = np.zeros(n)
+    out[t[hit]] = p[hit] / noise[hit]
+    return out
+
+
+def pick_peaks(cc, floor, gap=MERGE_S * FS):
     """Local maxima above floor, strongest first, none within `gap` of a stronger one."""
     idx = np.flatnonzero(cc >= floor)
     kept, blocked = [], np.zeros(len(cc), bool)
@@ -142,10 +163,15 @@ def scan_day(args):
     day, tmpl = args
     x, ok = load_day(day)
     rows = []
-    for kind, t in (("real", tmpl), ("reversed", tmpl[:, ::-1])):
-        cc = correlate(x, ok, t)
-        for i in pick_peaks(cc):
-            when = pd.Timestamp(day, tz="UTC") + pd.Timedelta(seconds=i / FS + PRE)
+    for kind in ("real", "reversed"):
+        flip = kind == "reversed"
+        if METHOD == "template":
+            cc, lead = correlate(x, ok, tmpl[:, ::-1] if flip else tmpl), PRE
+        else:
+            cc, lead = energy_score(x[:, ::-1], ok[::-1]) if flip else energy_score(x, ok), 0
+        for i in pick_peaks(cc, FLOOR[METHOD]):
+            at = x.shape[1] - 1 - i if flip and METHOD == "energy" else i
+            when = pd.Timestamp(day, tz="UTC") + pd.Timedelta(seconds=at / FS + lead)
             rows.append((kind, when, cc[i]))
     return rows
 
@@ -250,8 +276,8 @@ def main_chart(det):
         style(ax)
         ax.grid(axis="y", color=GRID, lw=0.8)
         ax.set_axisbelow(True)
-        for k, (kind, col, lab) in enumerate((("real", BLUE, "Blast template"),
-                                              ("reversed", ORANGE, "Same template, time-reversed"))):
+        for k, (kind, col, lab) in enumerate((("real", BLUE, "Real data"),
+                                              ("reversed", ORANGE, "Same data, time-reversed"))):
             v = key[det.template == kind].value_counts().reindex(cats, fill_value=0)
             ax.bar(np.arange(len(v)) + (k - 0.5) * 0.4, v, 0.36, color=col, label=lab)
         ax.set_xticks(list(cats), names)
@@ -259,7 +285,7 @@ def main_chart(det):
         ax.yaxis.get_major_locator().set_params(integer=True)
     axes[0].set_ylabel("Detections, Apr-Jul 2026", color=MUTED, fontsize=9)
     axes[0].legend(frameon=False, fontsize=9, labelcolor=INK, loc="upper left")
-    fig.suptitle("When the detector fires: Norcross Quarry template at station N4.Y52A",
+    fig.suptitle("When the blast detector fires, station N4.Y52A near Norcross Quarry",
                  x=0.01, ha="left", color=INK, fontsize=13, fontweight="bold")
     fig.tight_layout()
     fig.savefig(RESULTS / "detections_by_time.png", dpi=160)
@@ -285,7 +311,7 @@ def random_ten(det):
         ax.plot((np.arange(a, b) - i) / FS, seg / np.abs(w).max(), color=BLUE, lw=0.8)
         ax.plot(t, tmpl / np.abs(tmpl).max() - 2.4, color=MUTED, lw=0.8)
         ax.set_ylim(-3.6, 1.8)
-        ax.set_title(f"{r.time_utc.tz_convert(TZ):%a %d %b %H:%M} local, correlation {r.cc:.2f}",
+        ax.set_title(f"{r.time_utc.tz_convert(TZ):%a %d %b %H:%M} local, score {r.cc:.1f}",
                      loc="left", fontsize=9, color=INK)
     for ax in axes[-1]:
         ax.set_xlabel("Seconds from estimated P arrival", color=MUTED, fontsize=9)
@@ -312,7 +338,7 @@ def cmd_calibrate():
     det, usable = scan(days), usable_hours(days).usable.sum() / 24
     thr, allowed = choose_threshold(det[det.template == "reversed"].cc, usable)
     FROZEN.write_text(json.dumps({
-        "threshold": thr, "band_hz": BAND, "calibration": [str(d) for d in CALIB],
+        "method": METHOD, "threshold": thr, "band_hz": BAND, "calibration": [str(d) for d in CALIB],
         "usable_days": round(float(usable), 2), "reversed_detections_allowed": allowed,
         "real_detections_in_calibration": int(((det.template == "real") & (det.cc >= thr)).sum()),
         "frozen_at": dt.datetime.now(dt.UTC).isoformat()}, indent=2) + "\n")
@@ -322,7 +348,7 @@ def cmd_calibrate():
 def cmd_scan():
     thr = json.loads(FROZEN.read_text())["threshold"]
     det = scan(existing(EVAL))
-    seed = det[(det.template == "real") & ((det.time_utc - SEED_P).abs() < pd.Timedelta(seconds=1))]
+    seed = det[(det.template == "real") & ((det.time_utc - SEED_P).abs() < pd.Timedelta(seconds=2))]
     print("seed recovered:", seed.to_dict("records"))
     det[det.cc >= thr].to_csv(RESULTS / "detections.csv", index=False, float_format="%.4f")
     print(det[det.cc >= thr].groupby("template").size())

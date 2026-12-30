@@ -1,0 +1,27 @@
+# Decisions
+
+**Attempts so far: 2 detectors, 1 frequency band (2-8 Hz), 1 station.**
+
+## Attempt 1: template matching. FAILED (30 Dec 2026)
+Seed blast correlated against every hour. Threshold 0.383, frozen on Feb-Mar.
+Apr-Jul: 13 new detections (pass), weekday-daytime rate 2.67x off-hours (needed 5x),
+1.5x the reversed template in daytime (needed 3x).
+
+## Attempt 2: energy pattern (STA/LTA plus P and S). The one allowed fallback
+Settings written and committed before running it on any data. For a candidate P time t:
+- noise = mean 3-component power from t-20.3 s to t-0.3 s
+- **score** = P amplitude (t to t+1.2 s) / noise amplitude
+- main arrival (t+1.3 to t+3.8 s) must be at least 1.5x the P amplitude.
+  1.3 s is the seed's catalog S-minus-P time; its strongest shaking is 1.3-3.8 s after P
+- main arrival must be at least 3x the amplitude at t+6 to t+10 s, so it dies away
+- the seed measures roughly 3x and 12x on those two checks, so both cuts are loose
+- null: the same detector on time-reversed data
+- threshold: lowest score with at most one reversed detection per 30 days in Feb-Mar
+
+**Disclosures**
+- Before designing this I had seen attempt 1's Apr-Jul times and ten waveforms. Those showed
+  that daytime events share an energy pattern but not exact wiggles. So Apr-Jul is no longer
+  untouched for attempt 2. The clean confirmation is unseen data (2024-25, Part 2).
+- Blasts start sharply and fade slowly, so reversed data is an easier null here than in
+  attempt 1. The day versus off-hours test is the one that matters.
+- Pass marks are unchanged.

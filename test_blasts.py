@@ -61,7 +61,7 @@ def test_gap_blocks_detection():
 def test_peaks_merge():
     cc = np.zeros(5000)
     cc[[1000, 1100, 4000]] = [0.5, 0.8, 0.6]
-    assert list(b.pick_peaks(cc)) == [1100, 4000]
+    assert list(b.pick_peaks(cc, 0.15)) == [1100, 4000]
 
 
 def test_threshold_allows_one_per_30_days():
@@ -70,6 +70,19 @@ def test_threshold_allows_one_per_30_days():
 
 
 def test_detector_has_no_clock():
-    for f in (b.correlate, b.pick_peaks, b.scan_day, b.scan, b.choose_threshold):
+    for f in (b.correlate, b.energy_score, b.pick_peaks, b.scan_day, b.scan, b.choose_threshold):
         src = inspect.getsource(f)
         assert not any(w in src for w in ("tz_convert", "label_hours", ".hour", "dayofweek", "TZ"))
+
+
+def test_energy_pattern_direction_and_gap():
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=(3, 20000))
+    x[:, 7000:7026] *= 10       # P
+    x[:, 7026:7076] *= 40       # main arrival
+    ok = np.ones(20000, bool)
+    s = b.energy_score(x, ok)
+    assert abs(s.argmax() - 7000) <= 10 and s.max() > 5
+    assert b.energy_score(x[:, ::-1], ok).max() < s.max() / 2
+    ok[7050] = False
+    assert b.energy_score(x, ok)[6990:7010].max() == 0
