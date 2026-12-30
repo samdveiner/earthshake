@@ -31,3 +31,12 @@ Feb-Mar. That threshold was discarded. The score now uses the weaker half of the
 - Blasts start sharply and fade slowly, so reversed data is an easier null here than in
   attempt 1. The day versus off-hours test is the one that matters.
 - Pass marks are unchanged.
+
+**Result: FAILED (30 Dec 2026).** Threshold 9.256. Apr-Jul: 45 new detections (pass), daytime rate
+2.57x off-hours (needed 5x), 2.89x the reversed data in daytime (needed 3x). No further tuning on
+these months.
+
+## Lead found after the fact
+Both detectors agree within 10 s on six Apr-Jul events, all on weekdays from 10:59 to 12:41 local.
+This is a third variant and was seen after scoring, so it does not count as a pass. A fair test
+applies the same two frozen thresholds, unchanged, to months not yet examined.

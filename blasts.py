@@ -284,6 +284,7 @@ def main_chart(det):
             ax.bar(np.arange(len(v)) + (k - 0.5) * 0.4, v, 0.36, color=col, label=lab)
         ax.set_xticks(list(cats), names)
         ax.set_xlabel(xlabel, color=MUTED, fontsize=9)
+        ax.margins(y=0.22)
         ax.yaxis.get_major_locator().set_params(integer=True)
     axes[0].set_ylabel("Detections, Apr-Jul 2026", color=MUTED, fontsize=9)
     axes[0].legend(frameon=False, fontsize=9, labelcolor=INK, loc="upper left")
