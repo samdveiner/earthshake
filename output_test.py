@@ -65,22 +65,23 @@ def chart(t, res):
         ax.set_yticks([])
         ax.set_title(title, loc="left", fontsize=10, color=b.INK)
         ax.set_xticks(x, [q[2:4] + " " + q[4:] for q in t.index] if i == 2 else [])
-    ax = fig.add_subplot(gs[:, 1])
-    b.style(ax)
-    ax.grid(color=b.GRID, lw=0.8)
-    y = t.dropna(subset=["blasts_yoy"])
-    ax.axhline(0, color="#c3c2b7", lw=1)
-    ax.axvline(0, color="#c3c2b7", lw=1)
-    ax.scatter(y.blasts_yoy, y.shipments_yoy, s=70, color=b.BLUE, edgecolor=b.SURFACE, lw=2, zorder=3)
-    for q, r in y.iterrows():
-        ax.annotate(q[2:4] + " " + q[4:], (r.blasts_yoy, r.shipments_yoy), xytext=(8, 5),
-                    textcoords="offset points", fontsize=9, color=b.INK)
-    p = res["shipments_yoy (primary)"]
-    ax.set_title(f"Main test: change from a year earlier\ncorrelation {p['r']:+.2f}, p = {p['p']:.2f}, "
-                 f"{p['n']} quarters", loc="left", fontsize=10, color=b.INK)
-    ax.margins(0.18)
-    ax.set_xlabel("Change in blasts per 90 days", color=b.MUTED, fontsize=9)
-    ax.set_ylabel("Change in Vulcan shipments, %", color=b.MUTED, fontsize=9)
+    right = gs[:, 1].subgridspec(2, 1, hspace=0.55)
+    panels = (("shipments_yoy (primary)", t.dropna(subset=["blasts_yoy"]), "blasts_yoy", "shipments_yoy", 1,
+               "Main test, against Vulcan: no link", "Change in blasts per 90 days, year on year",
+               "Shipments change, %"),
+              ("hours_level", t, "blasts_90d", "norcross_hours", 1000,
+               "Second test, against the quarry: linked", "Blasts per 90 days", "Hours worked, thousands"))
+    for i, (key, d, xc, yc, div, title, xl, yl) in enumerate(panels):
+        ax = fig.add_subplot(right[i])
+        b.style(ax)
+        ax.grid(color=b.GRID, lw=0.8)
+        ax.scatter(d[xc], d[yc] / div, s=60, color=b.BLUE, edgecolor=b.SURFACE, lw=1.5, zorder=3)
+        r = res[key]
+        ax.set_title(f"{title}\ncorrelation {r['r']:+.2f}, p = {r['p']:.3f}, {r['n']} quarters",
+                     loc="left", fontsize=10, color=b.INK)
+        ax.margins(0.12)
+        ax.set_xlabel(xl, color=b.MUTED, fontsize=9)
+        ax.set_ylabel(yl, color=b.MUTED, fontsize=9)
     fig.suptitle("Blasts heard near one quarry against company output", x=0.125, ha="left",
                  color=b.INK, fontsize=13, fontweight="bold")
     fig.savefig(b.RESULTS / "blasts_vs_output.png", dpi=150, bbox_inches="tight", facecolor=b.SURFACE)

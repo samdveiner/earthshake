@@ -78,3 +78,15 @@ of the station in 2025.
   from Vulcan's own copies of the same releases and search results quoting them. Q4 2024 and Q4 2025
   were read directly from Vulcan's PDFs; the four quarters of each year add up to its annual total.
 - Hours are the sum of pit, plant and office hours, set before blast counts for 2024 and 2026 existed.
+
+**Result (30 Dec 2026), single run.** 81 events, 81 in weekday daytime, 0 reversed.
+Primary: r = -0.03, p = 0.96. **No link to Vulcan's shipments.** Secondary: hours change r = 0.74,
+p = 0.057; shipments level r = 0.29, p = 0.38; hours level r = 0.80, p = 0.0036 (clears 0.0125).
+
+Checks chosen after seeing this, because blasts and hours both dropped after 2024: 2025 on only
+r = 0.80, p = 0.035 (n = 7); quarter-to-quarter changes r = 0.65, p = 0.044 (n = 10). The station's
+instrument record shows no change since 2021. Lag-1 autocorrelation is 0.36 for blasts and 0.80 for
+hours, so the headline p-value is optimistic.
+
+**Correction:** the earlier note "Not pursued: blasts against MSHA hours" said normal changes would be
+invisible. That was too pessimistic. Norcross activity moved by up to 22%, not a few percent.
