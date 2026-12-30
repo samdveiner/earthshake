@@ -1,0 +1,16 @@
+{
+  "method": "energy",
+  "threshold": 9.255811829230774,
+  "band_hz": [
+    2.0,
+    8.0
+  ],
+  "calibration": [
+    "2026-02-01",
+    "2026-03-31"
+  ],
+  "usable_days": 59.0,
+  "reversed_detections_allowed": 1,
+  "real_detections_in_calibration": 13,
+  "frozen_at": "2026-12-30T21:19:16.900776+00:00"
+}
