@@ -19,4 +19,4 @@ Question: can one free seismometer (N4.Y52A) detect blasts at Vulcan's Norcross 
 - Blasts are not shipments. Amplitude is not tonnage.
 - Other quarries sit at similar distances (Grayson 11.8 km, Lithonia 12.9 km), so say
   "consistent with Norcross", not "proven".
-- Part 2 (2024-25 against MSHA hours) starts only when the user says go.
+- Blasts against MSHA hours was not pursued: 3 to 7 events a quarter is too few (see `DECISIONS.md`).
