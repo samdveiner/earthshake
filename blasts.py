@@ -416,4 +416,7 @@ def cmd_test2025():
 if __name__ == "__main__":
     {"download": cmd_download, "calibrate": cmd_calibrate,
      "scan": cmd_scan, "report": cmd_report, "test2025": cmd_test2025,
+     "download_more": lambda: cmd_download(daterange(dt.date(2024, 1, 1), dt.date(2024, 12, 31))
+         + daterange(dt.date(2026, 1, 1), dt.date(2026, 1, 31))
+         + daterange(dt.date(2026, 8, 1), dt.date(2026, 9, 30))),
      "download2025": lambda: cmd_download(daterange(*HELDOUT))}[sys.argv[1]]()

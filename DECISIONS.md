@@ -61,3 +61,16 @@ of the station in 2025.
 ## Not pursued: blasts against MSHA hours
 2025 gave 4, 7, 7 and 3 events per quarter. At about 5 per quarter, counting noise alone is roughly
 +/-45%, so normal changes in quarry activity would be invisible.
+
+## Blasts against company output. Tests written before collecting either series
+- Quarters: 2024 Q1 to 2026 Q3 (11). Blasts = events both frozen detectors flag, including the
+  seed, scaled to blasts per 90 fully usable days.
+- Company output: Vulcan's total aggregates shipments (million tons) as first reported in each
+  quarter's earnings release. Quarry output: MSHA employee hours at Norcross (mine 0900070).
+- **Primary test:** Pearson correlation of year-over-year change in blasts (count difference) with
+  year-over-year % change in shipments, 2025 Q1 to 2026 Q3 (7 pairs). Year-over-year removes season.
+- Secondary: the same against quarry hours; and raw levels for both (11 pairs), which season can fake.
+- p-values: permutation, two-sided. Four tests, so the bar for calling any one real is p < 0.0125.
+- No lags, windows or alternative counts will be tried afterwards.
+- Known in advance: with 7 pairs only |r| above about 0.75 reaches even p < 0.05, and Norcross is
+  one of 100-plus active Vulcan stone sites. A null here is weak evidence of no link, not proof.
