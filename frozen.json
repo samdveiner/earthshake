@@ -1,0 +1,15 @@
+{
+  "threshold": 0.3829761152206546,
+  "band_hz": [
+    2.0,
+    8.0
+  ],
+  "calibration": [
+    "2026-02-01",
+    "2026-03-31"
+  ],
+  "usable_days": 59.0,
+  "reversed_detections_allowed": 1,
+  "real_detections_in_calibration": 6,
+  "frozen_at": "2026-12-30T21:17:03.463283+00:00"
+}
