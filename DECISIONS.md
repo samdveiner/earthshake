@@ -49,3 +49,15 @@ applies the same two frozen thresholds, unchanged, to months not yet examined.
   weekday daytime. A zero count is treated as one in ratios.
 - The reversed null uses the same agreement rule.
 - Run once. If any mark fails, the project ends as a negative result.
+
+**Result: PASSED (30 Dec 2026), single run, 365 of 365 days.** 21 events, all in weekday daytime.
+Zero in 4,532 off-hours, zero in the 1,728 unscored hours, zero from reversed data. Rate ratio 38x
+and null ratio 21x, both with zeros counted as one.
+
+Noticed afterwards, not part of the test: 17 of 21 fall within 4 minutes of an hour or half hour
+(27% expected by chance), as scheduled shots would. USGS lists no events of any type within 100 km
+of the station in 2025.
+
+## Not pursued: blasts against MSHA hours
+2025 gave 4, 7, 7 and 3 events per quarter. At about 5 per quarter, counting noise alone is roughly
++/-45%, so normal changes in quarry activity would be invisible.

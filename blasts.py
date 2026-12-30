@@ -304,10 +304,11 @@ def main_chart(det, out=RESULTS, period="Apr-Jul 2026"):
         for k, (kind, col, lab) in enumerate((("real", BLUE, "Real data"),
                                               ("reversed", ORANGE, "Same data, time-reversed"))):
             v = key[det.template == kind].value_counts().reindex(cats, fill_value=0)
-            ax.bar(np.arange(len(v)) + (k - 0.5) * 0.4, v, 0.36, color=col, label=lab)
+            ax.bar(np.arange(len(v)) + (k - 0.5) * 0.4, v, 0.36, color=col,
+                   label=f"{lab} ({len(det[det.template == kind])})")
         ax.set_xticks(list(cats), names)
         ax.set_xlabel(xlabel, color=MUTED, fontsize=9)
-        ax.margins(y=0.22)
+        ax.margins(y=0.3)
         ax.yaxis.get_major_locator().set_params(integer=True)
     axes[0].set_ylabel(f"Detections, {period}", color=MUTED, fontsize=9)
     axes[0].legend(frameon=False, fontsize=9, labelcolor=INK, loc="upper left")
@@ -337,7 +338,7 @@ def random_ten(det, out=RESULTS):
         ax.plot((np.arange(a, b) - i) / FS, seg / np.abs(w).max(), color=BLUE, lw=0.8)
         ax.plot(t, tmpl / np.abs(tmpl).max() - 2.4, color=MUTED, lw=0.8)
         ax.set_ylim(-3.6, 1.8)
-        ax.set_title(f"{r.time_utc.tz_convert(TZ):%a %d %b %H:%M} local, score {r.cc:.1f}",
+        ax.set_title(f"{r.time_utc.tz_convert(TZ):%a %d %b %H:%M} local, score {r.cc:.2f}",
                      loc="left", fontsize=9, color=INK)
     for ax in axes[-1]:
         ax.set_xlabel("Seconds from estimated P arrival", color=MUTED, fontsize=9)

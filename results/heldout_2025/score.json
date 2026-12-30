@@ -1,0 +1,26 @@
+{
+  "new_detections": 21,
+  "real": {
+    "day": 21,
+    "off": 0,
+    "other": 0
+  },
+  "reversed": {
+    "day": 0,
+    "off": 0,
+    "other": 0
+  },
+  "usable_hours": {
+    "day": 2500.0,
+    "off": 4532.0,
+    "other": 1728.0
+  },
+  "uptime": 1.0,
+  "day_vs_off_rate_ratio": 38.07,
+  "real_vs_reversed_day": 21.0,
+  "pass": {
+    "at_least_10_new": true,
+    "rate_ratio_5x": true,
+    "beats_reversed_3x": true
+  }
+}
